@@ -38,7 +38,7 @@ class ReleasePlanTests(unittest.TestCase):
             with patch.object(sdk.gl, "nondet", create=True) as nondet:
                 nondet.web.request.return_value = SimpleNamespace(status=status, body=body)
                 result = json.loads(v2.check_candidate("www.example.com", "/release.txt", self.digest))
-                if google != "AUTHENTICATED":
+                if google != "AUTHENTICATED" or cloudflare != "AUTHENTICATED":
                     nondet.web.request.assert_not_called()
                 return result["https"]
 
@@ -46,6 +46,7 @@ class ReleasePlanTests(unittest.TestCase):
         good = "AUTHENTICATED"
         for dns, status, body, expected in (
             ("SERVFAIL", 200, b"release 42", "DNS_BLOCKED"),
+            (good, "SERVFAIL", 200, b"release 42", "DNS_BLOCKED"),
             (good, 301, b"release 42", "HTTP_301"),
             (good, 200, b"", "INVALID_MARKER"),
             (good, 200, b"a" * 8193, "INVALID_MARKER"),
