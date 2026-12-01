@@ -1,0 +1,321 @@
+{
+  "chainId": 61999,
+  "address": "0x4d7911dFCf9C3a7b9Eb231C11D7a45Ef775E702F",
+  "source": {
+    "path": "contracts/zone_switch_v2.py",
+    "sha256": "2222acd7ac813ae1587902adb3430a4d479fa49e68f038729e0b9cfc8ee0393f"
+  },
+  "transactions": {
+    "deploy": {
+      "hash": "0xbd1779cc2a2e6e5630b2b9a81831764b344945333877e8dcc858f636300d4dc4",
+      "state": "FINALIZED",
+      "execution": "SUCCESS",
+      "from": "0x65F321FDFB3b435D2CA833EBd5Fa431287B6C961",
+      "consensus": "MAJORITY_AGREE",
+      "votes": {
+        "0x23A15A452F19D1B616276fedC5B8B51d69082959": "idle",
+        "0x4eeaD269a60bB89c98a23c1BCd0bd101CafD90E0": "idle",
+        "0x5e880d85a70De78dDEf86236d57c42e73F560615": "agree",
+        "0x88E148Da14d45c5a5DD2DB25E776eBCBCe0Df539": "agree",
+        "0xBE58b43DF1d991e054F743Cc5571dD7029F3B888": "agree"
+      }
+    },
+    "stage1": {
+      "hash": "0x6be361030e1c0a4a4d70df77c4e4b31ed42150736402b112018dbc0c8100d802",
+      "state": "FINALIZED",
+      "execution": "SUCCESS",
+      "from": "0x65F321FDFB3b435D2CA833EBd5Fa431287B6C961",
+      "consensus": "MAJORITY_AGREE",
+      "votes": {
+        "0x22Eda431B7fBC1216baE3b077a78c973a8719c58": "agree",
+        "0x725Ab89db6A9DD886Ba71Bc5E63a01070C325bE3": "idle",
+        "0xBE58b43DF1d991e054F743Cc5571dD7029F3B888": "agree",
+        "0xe358f855C96d8E7243836cf986eb037175B9467e": "agree",
+        "0xee46B9Dc4c860149B1d140840284e5374854e746": "idle"
+      }
+    },
+    "verify1": {
+      "hash": "0x475750d1459b51e7c842b393854290f9239d48ecbb52b933fbc8267240a740b3",
+      "state": "FINALIZED",
+      "execution": "SUCCESS",
+      "from": "0xB4d411e32f6992a614727e9CbaFb5b1e6C934d9b",
+      "consensus": "MAJORITY_AGREE",
+      "votes": {
+        "0x1B490819e040562a5fb40CD64B1c70D4419c38d1": "idle",
+        "0x5744305308D62592B7De585e1999c4Ea51E03C29": "agree",
+        "0x6fe9DE3d0adc76D6416A13CD8107aaE49A3CF98F": "agree",
+        "0x88E148Da14d45c5a5DD2DB25E776eBCBCe0Df539": "idle",
+        "0xee46B9Dc4c860149B1d140840284e5374854e746": "agree"
+      }
+    },
+    "stage2": {
+      "hash": "0xe10129c197fdfc485b1ed2b87db2b01d739564b2c459be7143a690fe3750b74f",
+      "state": "FINALIZED",
+      "execution": "SUCCESS",
+      "from": "0x65F321FDFB3b435D2CA833EBd5Fa431287B6C961",
+      "consensus": "MAJORITY_AGREE",
+      "votes": {
+        "0x21e4F7ba6Ec0fbf70C019fbc0F9A797c3ed1F969": "idle",
+        "0x240d2d7c8DF220110c26cfFFC532479319Cca0dC": "agree",
+        "0x6fe9DE3d0adc76D6416A13CD8107aaE49A3CF98F": "agree",
+        "0xBE58b43DF1d991e054F743Cc5571dD7029F3B888": "agree",
+        "0xe358f855C96d8E7243836cf986eb037175B9467e": "agree"
+      }
+    },
+    "verify2": {
+      "hash": "0xcfa71eb327d58ecedfa628585368402ebae7d5612b962b3939bf46e0dc998687",
+      "state": "FINALIZED",
+      "execution": "SUCCESS",
+      "from": "0xB4d411e32f6992a614727e9CbaFb5b1e6C934d9b",
+      "consensus": "MAJORITY_AGREE",
+      "votes": {
+        "0x22Eda431B7fBC1216baE3b077a78c973a8719c58": "agree",
+        "0x240d2d7c8DF220110c26cfFFC532479319Cca0dC": "idle",
+        "0x534af64FFB6796Bc69aBf4C26c50788F1fFAfe56": "idle",
+        "0x5e880d85a70De78dDEf86236d57c42e73F560615": "agree",
+        "0xBE58b43DF1d991e054F743Cc5571dD7029F3B888": "agree"
+      }
+    },
+    "stage3": {
+      "hash": "0xfc2074ab711af9e3d79f478f962b45c741fd2a778bb67796ed550ce5cef405ba",
+      "state": "FINALIZED",
+      "execution": "SUCCESS",
+      "from": "0x65F321FDFB3b435D2CA833EBd5Fa431287B6C961",
+      "consensus": "MAJORITY_AGREE",
+      "votes": {
+        "0x21e4F7ba6Ec0fbf70C019fbc0F9A797c3ed1F969": "agree",
+        "0x6fe9DE3d0adc76D6416A13CD8107aaE49A3CF98F": "idle",
+        "0x813890bC5bEDEB4F5437570962379F04738F18Cb": "agree",
+        "0xE74a9088aD4d6dBf3C8cABcC0B91072d2a8c8afa": "idle",
+        "0xe358f855C96d8E7243836cf986eb037175B9467e": "agree"
+      }
+    },
+    "verify3": {
+      "hash": "0x4a652adf741971f4fda5868baf7117f2d85a9608a6a80051df8685d71f363d11",
+      "state": "FINALIZED",
+      "execution": "SUCCESS",
+      "from": "0xB4d411e32f6992a614727e9CbaFb5b1e6C934d9b",
+      "consensus": "MAJORITY_AGREE",
+      "votes": {
+        "0x1B490819e040562a5fb40CD64B1c70D4419c38d1": "agree",
+        "0x21e4F7ba6Ec0fbf70C019fbc0F9A797c3ed1F969": "idle",
+        "0x23A15A452F19D1B616276fedC5B8B51d69082959": "idle",
+        "0x534af64FFB6796Bc69aBf4C26c50788F1fFAfe56": "agree",
+        "0x6fe9DE3d0adc76D6416A13CD8107aaE49A3CF98F": "agree"
+      }
+    },
+    "stage4": {
+      "hash": "0x4259ecca705c5803965498491478096b9691e72033705a3fdae792ffa0dc6bdc",
+      "state": "FINALIZED",
+      "execution": "SUCCESS",
+      "from": "0x65F321FDFB3b435D2CA833EBd5Fa431287B6C961",
+      "consensus": "MAJORITY_AGREE",
+      "votes": {
+        "0x21e4F7ba6Ec0fbf70C019fbc0F9A797c3ed1F969": "agree",
+        "0x534af64FFB6796Bc69aBf4C26c50788F1fFAfe56": "agree",
+        "0x6DC61b906F74F44612c5545b0b79486133B3556d": "agree",
+        "0x6fe9DE3d0adc76D6416A13CD8107aaE49A3CF98F": "idle",
+        "0x725Ab89db6A9DD886Ba71Bc5E63a01070C325bE3": "idle"
+      }
+    },
+    "verify4": {
+      "hash": "0xef9100b582ba92f79f9c42c964928e17177b00330f89cf34ec8af5a9c823d743",
+      "state": "FINALIZED",
+      "execution": "SUCCESS",
+      "from": "0xB4d411e32f6992a614727e9CbaFb5b1e6C934d9b",
+      "consensus": "MAJORITY_AGREE",
+      "votes": {
+        "0x23A15A452F19D1B616276fedC5B8B51d69082959": "agree",
+        "0x4eeaD269a60bB89c98a23c1BCd0bd101CafD90E0": "agree",
+        "0x5744305308D62592B7De585e1999c4Ea51E03C29": "agree",
+        "0x813890bC5bEDEB4F5437570962379F04738F18Cb": "agree",
+        "0xee46B9Dc4c860149B1d140840284e5374854e746": "idle"
+      }
+    },
+    "stage5": {
+      "hash": "0xf79aeaa03125cb564b1acb607e42c327a4903cc1ac06027ae2fcd07ebde44c58",
+      "state": "FINALIZED",
+      "execution": "SUCCESS",
+      "from": "0x65F321FDFB3b435D2CA833EBd5Fa431287B6C961",
+      "consensus": "MAJORITY_AGREE",
+      "votes": {
+        "0x23A15A452F19D1B616276fedC5B8B51d69082959": "idle",
+        "0x5e880d85a70De78dDEf86236d57c42e73F560615": "idle",
+        "0x62718FbDf0509A398aA525C152D60c1F7A9d33D3": "agree",
+        "0xE74a9088aD4d6dBf3C8cABcC0B91072d2a8c8afa": "agree",
+        "0xe358f855C96d8E7243836cf986eb037175B9467e": "agree"
+      }
+    },
+    "unauthorized": {
+      "hash": "0x4aede05a397a45695c16a82ba83f1359036c6f7250367181f5357e06cf9ecf60",
+      "state": "FINALIZED",
+      "execution": "ERROR",
+      "from": "0xB4d411e32f6992a614727e9CbaFb5b1e6C934d9b",
+      "consensus": "MAJORITY_AGREE",
+      "votes": {
+        "0x534af64FFB6796Bc69aBf4C26c50788F1fFAfe56": "agree",
+        "0x5e880d85a70De78dDEf86236d57c42e73F560615": "idle",
+        "0x62718FbDf0509A398aA525C152D60c1F7A9d33D3": "agree",
+        "0xBE58b43DF1d991e054F743Cc5571dD7029F3B888": "agree",
+        "0xe358f855C96d8E7243836cf986eb037175B9467e": "agree"
+      },
+      "error": "Only the route maintainer may manage a plan"
+    },
+    "cancel5": {
+      "hash": "0x4f78e364b8f5914c29a73c79df4652976d3225d59edad5cd5de42a59dbfc367e",
+      "state": "FINALIZED",
+      "execution": "SUCCESS",
+      "from": "0x65F321FDFB3b435D2CA833EBd5Fa431287B6C961",
+      "consensus": "MAJORITY_AGREE",
+      "votes": {
+        "0x19a02f95418A6c76091CDA37C4fc542CA82805c9": "agree",
+        "0x23A15A452F19D1B616276fedC5B8B51d69082959": "agree",
+        "0x240d2d7c8DF220110c26cfFFC532479319Cca0dC": "idle",
+        "0x5e880d85a70De78dDEf86236d57c42e73F560615": "idle",
+        "0xee46B9Dc4c860149B1d140840284e5374854e746": "agree"
+      }
+    },
+    "replayed": {
+      "hash": "0x2fcdebcc6f36c9ecbe8bafd69dcc286a654349c84d31e00adba35e2ff2561dfc",
+      "state": "FINALIZED",
+      "execution": "ERROR",
+      "from": "0xB4d411e32f6992a614727e9CbaFb5b1e6C934d9b",
+      "consensus": "MAJORITY_AGREE",
+      "votes": {
+        "0x21e4F7ba6Ec0fbf70C019fbc0F9A797c3ed1F969": "idle",
+        "0x6DC61b906F74F44612c5545b0b79486133B3556d": "agree",
+        "0x813890bC5bEDEB4F5437570962379F04738F18Cb": "agree",
+        "0x88E148Da14d45c5a5DD2DB25E776eBCBCe0Df539": "agree",
+        "0xBE58b43DF1d991e054F743Cc5571dD7029F3B888": "idle"
+      },
+      "error": "Plan is not pending"
+    },
+    "stale": {
+      "hash": "0xb3b1a962d6e4717ea7af8cec7412576c3f41a6759788eef0d315b6fd333a7695",
+      "state": "FINALIZED",
+      "execution": "ERROR",
+      "from": "0x65F321FDFB3b435D2CA833EBd5Fa431287B6C961",
+      "consensus": "MAJORITY_AGREE",
+      "votes": {
+        "0x21e4F7ba6Ec0fbf70C019fbc0F9A797c3ed1F969": "agree",
+        "0x23A15A452F19D1B616276fedC5B8B51d69082959": "idle",
+        "0x5e880d85a70De78dDEf86236d57c42e73F560615": "agree",
+        "0xBE58b43DF1d991e054F743Cc5571dD7029F3B888": "idle",
+        "0xE74a9088aD4d6dBf3C8cABcC0B91072d2a8c8afa": "agree"
+      },
+      "error": "Active revision changed; reload and review"
+    }
+  },
+  "history": [
+    {
+      "id": 5,
+      "actor": "0x65F321FDFB3b435D2CA833EBd5Fa431287B6C961",
+      "candidate": "www.ietf.org",
+      "path": "/robots.txt",
+      "expected_digest": "ab0325f3171f1f1e6e221b92ec6c86909ea782804d5cf35f1802542cd78ef377",
+      "base_revision": 2,
+      "previous": "www.cloudflare.com",
+      "active": "www.cloudflare.com",
+      "revision": 2,
+      "decision": "CANCELLED",
+      "checks": {},
+      "resolved_by": "0x65F321FDFB3b435D2CA833EBd5Fa431287B6C961",
+      "utc": "2026-12-01T13:36:28.312711Z",
+      "resolved_utc": "2026-12-01T13:37:44.113920Z"
+    },
+    {
+      "id": 4,
+      "actor": "0x65F321FDFB3b435D2CA833EBd5Fa431287B6C961",
+      "candidate": "www.cloudflare.com",
+      "path": "/robots.txt",
+      "expected_digest": "c6e360cc6e931ea35c33ae917ff9e2194eb55f79f68e949ec54bcd4533324d98",
+      "base_revision": 1,
+      "previous": "www.ietf.org",
+      "active": "www.cloudflare.com",
+      "revision": 2,
+      "decision": "SWITCHED",
+      "checks": {
+        "cloudflare": "AUTHENTICATED",
+        "google": "AUTHENTICATED",
+        "https": "MATCH",
+        "observed_digest": "c6e360cc6e931ea35c33ae917ff9e2194eb55f79f68e949ec54bcd4533324d98"
+      },
+      "resolved_by": "0xB4d411e32f6992a614727e9CbaFb5b1e6C934d9b",
+      "utc": "2026-12-01T13:35:12.384378Z",
+      "resolved_utc": "2026-12-01T13:35:48.364382Z"
+    },
+    {
+      "id": 3,
+      "actor": "0x65F321FDFB3b435D2CA833EBd5Fa431287B6C961",
+      "candidate": "dnssec-failed.org",
+      "path": "/robots.txt",
+      "expected_digest": "0000000000000000000000000000000000000000000000000000000000000000",
+      "base_revision": 1,
+      "previous": "www.ietf.org",
+      "active": "www.ietf.org",
+      "revision": 1,
+      "decision": "BLOCKED",
+      "checks": {
+        "cloudflare": "SERVFAIL",
+        "google": "SERVFAIL",
+        "https": "DNS_BLOCKED",
+        "observed_digest": ""
+      },
+      "resolved_by": "0xB4d411e32f6992a614727e9CbaFb5b1e6C934d9b",
+      "utc": "2026-12-01T13:33:52.080737Z",
+      "resolved_utc": "2026-12-01T13:34:32.128339Z"
+    },
+    {
+      "id": 2,
+      "actor": "0x65F321FDFB3b435D2CA833EBd5Fa431287B6C961",
+      "candidate": "www.cloudflare.com",
+      "path": "/robots.txt",
+      "expected_digest": "0000000000000000000000000000000000000000000000000000000000000000",
+      "base_revision": 1,
+      "previous": "www.ietf.org",
+      "active": "www.ietf.org",
+      "revision": 1,
+      "decision": "BLOCKED",
+      "checks": {
+        "cloudflare": "AUTHENTICATED",
+        "google": "AUTHENTICATED",
+        "https": "MISMATCH",
+        "observed_digest": "c6e360cc6e931ea35c33ae917ff9e2194eb55f79f68e949ec54bcd4533324d98"
+      },
+      "resolved_by": "0xB4d411e32f6992a614727e9CbaFb5b1e6C934d9b",
+      "utc": "2026-12-01T13:32:28.381499Z",
+      "resolved_utc": "2026-12-01T13:33:10.672410Z"
+    },
+    {
+      "id": 1,
+      "actor": "0x65F321FDFB3b435D2CA833EBd5Fa431287B6C961",
+      "candidate": "www.ietf.org",
+      "path": "/robots.txt",
+      "expected_digest": "ab0325f3171f1f1e6e221b92ec6c86909ea782804d5cf35f1802542cd78ef377",
+      "base_revision": 0,
+      "previous": "",
+      "active": "www.ietf.org",
+      "revision": 1,
+      "decision": "SWITCHED",
+      "checks": {
+        "cloudflare": "AUTHENTICATED",
+        "google": "AUTHENTICATED",
+        "https": "MATCH",
+        "observed_digest": "ab0325f3171f1f1e6e221b92ec6c86909ea782804d5cf35f1802542cd78ef377"
+      },
+      "resolved_by": "0xB4d411e32f6992a614727e9CbaFb5b1e6C934d9b",
+      "utc": "2026-12-01T13:31:09.359695Z",
+      "resolved_utc": "2026-12-01T13:31:45.066073Z"
+    }
+  ],
+  "final": {
+    "protocol": 2,
+    "title": "ZoneSwitch staged release demonstration",
+    "owner": "0x65F321FDFB3b435D2CA833EBd5Fa431287B6C961",
+    "hostname": "www.cloudflare.com",
+    "revision": 2,
+    "count": 5,
+    "pending_id": 0,
+    "release_digest": "c6e360cc6e931ea35c33ae917ff9e2194eb55f79f68e949ec54bcd4533324d98"
+  }
+}

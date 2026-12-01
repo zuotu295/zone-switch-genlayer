@@ -4,8 +4,9 @@ import { createAccount, createClient } from 'genlayer-js';
 import { studionet } from 'genlayer-js/chains';
 import { TransactionHashVariant, transactionsStatusNumberToName } from 'genlayer-js/types';
 import { ensureStudionet, watchInjectedProviders } from './wallet-discovery.js';
-import source from '../contracts/zone_switch.py?raw';
+import source from '../contracts/zone_switch_v2.py?raw';
 import demo from './demo.json';
+import legacyDemo from './demo-v1.json';
 import './style.css';
 
 const network = createClient({ chain: studionet });
@@ -28,6 +29,9 @@ createApp({
     const walletChain = ref('');
     const walletProviders = ref([]);
     const candidate = ref('');
+    const markerPath = ref('/release.txt');
+    const markerDigest = ref('');
+    const currentPlan = ref(null);
     const title = ref('');
     const problem = ref('');
     const notice = ref('');
@@ -45,8 +49,10 @@ createApp({
     let polling = false;
     const isOwner = computed(() => !!wallet.value && wallet.value.toLowerCase() === route.value?.owner.toLowerCase());
     const unsettled = computed(() => pending.value.some((entry) => !terminal.has(entry.status) && (entry.kind === 'create' || entry.address === address.value)));
-    const known = computed(() => address.value === demo.address ? demo.transactions : {});
+    const known = computed(() => address.value === demo.address ? demo.transactions : address.value === legacyDemo.address ? legacyDemo.transactions : {});
     const descriptions = {
+      MATCH: 'Marker digest matched', MISMATCH: 'Marker digest did not match', DNS_BLOCKED: 'Skipped after DNS rejection',
+      INVALID_MARKER: 'Empty or oversized marker',
       AUTHENTICATED: 'Validated address', SERVFAIL: 'Resolver returned SERVFAIL', NOT_FOUND: 'Name does not exist',
       NO_DIRECT_A: 'No direct A record', UNAUTHENTICATED: 'DNSSEC authentication missing', UNAVAILABLE: 'No usable resolver response',
     };
@@ -158,12 +164,15 @@ createApp({
           address: target, functionName, args, transactionHashVariant: TransactionHashVariant.LATEST_FINAL,
         }));
         const [record, history] = await Promise.all([read('route', []), read('history', [older.value])]);
+        const plan = record.protocol === 2 && record.pending_id ? await read('plan', [record.pending_id]) : null;
         if (current === request) {
+          currentPlan.value = plan?.decision === 'PENDING' ? plan : null;
           route.value = record;
           events.value = history;
         }
       } catch (error) {
         if (current === request) {
+          currentPlan.value = null;
           route.value = null;
           events.value = [];
           problem.value = String(error.shortMessage || error.message).slice(0, 230);
@@ -176,6 +185,7 @@ createApp({
     async function open(target) {
       if (!validAddress.test(target)) { problem.value = 'Enter a valid contract address with its original casing.'; return; }
       address.value = target;
+      currentPlan.value = null;
       route.value = null;
       events.value = [];
       older.value = 0;
@@ -222,19 +232,42 @@ createApp({
     }
 
     async function send(kind) {
-      if (!signer || busy.value || unsettled.value || (kind === 'switch' && !isOwner.value)) return;
+      if (!signer || busy.value || unsettled.value) return;
+      if (kind !== 'create' && !route.value) return;
+      if (['stage', 'switch', 'cancel'].includes(kind) && !isOwner.value) return;
+      if (['verify_plan', 'cancel'].includes(kind) && !currentPlan.value) return;
       const host = candidate.value.trim().toLowerCase();
-      const args = kind === 'create' ? [title.value.trim()] : [host, route.value.revision];
-      const action = kind === 'create' ? 'Create route directory: ' + args[0] : 'Verify and conditionally activate: ' + host;
+      const planId = currentPlan.value?.id;
+      const args = {
+        create: () => [title.value.trim()],
+        switch: () => [host, route.value.revision],
+        stage: () => [host, markerPath.value.trim(), markerDigest.value.trim(), route.value.revision],
+        verify_plan: () => [planId],
+        cancel: () => [planId],
+      }[kind]();
+      const actions = {
+        create: 'Create route directory: ' + args[0],
+        switch: 'Verify and conditionally activate: ' + host,
+        stage: 'Stage ' + host + args[1] + ' with SHA-256 ' + args[2],
+        verify_plan: 'Verify plan #' + planId,
+        cancel: 'Cancel plan #' + planId,
+      };
+      const action = actions[kind];
+      const target = address.value;
+      const signingAddress = wallet.value;
       if (!confirm('Stable Studionet (61999)\nSigner: ' + wallet.value + '\n' + action)) return;
       busy.value = true;
       problem.value = '';
       try {
         await ensureWalletNetwork();
+        if (wallet.value !== signingAddress || !signer) throw new Error('Wallet changed. Review and sign again.');
+        const client = signer;
+        const fees = await feeOptions(client);
+        if (signer !== client || wallet.value !== signingAddress) throw new Error('Wallet changed. Review and sign again.');
         const hash = kind === 'create'
-          ? await signer.deployContract({ code: source, args, leaderOnly: false, fees: await feeOptions(signer) })
-          : await signer.writeContract({ address: address.value, functionName: 'switch', args, leaderOnly: false, value: 0n, fees: await feeOptions(signer) });
-        pending.value.unshift({ hash, kind, address: address.value, status: 'Submitted', detail: args[0] });
+          ? await client.deployContract({ code: source, args, leaderOnly: false, fees })
+          : await client.writeContract({ address: target, functionName: kind, args, leaderOnly: false, value: 0n, fees });
+        pending.value.unshift({ hash, kind, address: target, status: 'Submitted', detail: action });
         save();
         void poll();
       } catch (error) { problem.value = String(error.shortMessage || error.message).slice(0, 230); }
@@ -266,8 +299,8 @@ createApp({
       stopProviderDiscovery?.();
       removeProviderListeners();
     });
-    return { address, route, events, wallet, balance, walletMode, walletChain, walletProviders, candidate, title, problem, notice, loading, busy, pending, older, mode,
-      inputAddress, isOwner, unsettled, known, descriptions, explorer, demo, open, refresh, createWallet, connectWallet, disconnect, send, copy };
+    return { address, route, events, wallet, balance, walletMode, walletChain, walletProviders, candidate, markerPath, markerDigest, currentPlan, title, problem, notice, loading, busy, pending, older, mode,
+      inputAddress, isOwner, unsettled, known, descriptions, explorer, demo, legacyDemo, open, refresh, createWallet, connectWallet, disconnect, send, copy };
   },
   template: `
     <header class="mast"><a class="brand" href="./"><span>◩</span> ZoneSwitch</a><small>Stable Studionet / 61999</small>
@@ -279,16 +312,33 @@ createApp({
     </header>
     <main>
       <div class="wallet" v-if="wallet"><strong>{{walletMode==='test'?'Session test wallet':'Browser wallet'}}</strong><code>{{wallet}}</code><span v-if="walletMode==='test'">{{balance}} test GEN</span><span v-else>Stable Studionet · {{walletChain==='0xf22f'?'connected':'wrong network'}}</span><small v-if="walletMode==='test'">Test key is held in memory and is not restored after reload.</small><small v-else>Signing is requested by your wallet. The application never receives your private key.</small></div>
-      <nav aria-label="Directory navigation"><button @click="open(demo.address)">Open public demo</button><button @click="mode='create';problem=''">New directory</button><form @submit.prevent="open(inputAddress.trim())"><label class="sr" for="address">Contract address</label><input id="address" v-model="inputAddress" placeholder="Contract address"><button>Open</button></form></nav>
+      <nav aria-label="Directory navigation"><button @click="open(demo.address)">Open V2 demo</button><button @click="open(legacyDemo.address)">Open V1 archive</button><button @click="mode='create';problem=''">New directory</button><form @submit.prevent="open(inputAddress.trim())"><label class="sr" for="address">Contract address</label><input id="address" v-model="inputAddress" placeholder="Contract address"><button>Open</button></form></nav>
       <p v-if="problem" class="feedback error" role="alert">{{problem}}</p><p v-if="notice" class="feedback" role="status">{{notice}}</p>
       <section v-if="mode==='create'" class="creation"><h1>New route directory</h1><p>Deploy a directory owned by your connected wallet or temporary test wallet, then validate its first hostname.</p><form @submit.prevent="send('create')"><label for="title">Directory name</label><input id="title" v-model="title" minlength="3" maxlength="64" required><button class="accent" :disabled="!wallet || busy || unsettled">Deploy directory</button></form><p v-if="!wallet">Connect a browser wallet or use a temporary test wallet to deploy.</p></section>
       <template v-else>
       <p v-if="loading && !route" role="status">Reading finalized route…</p>
       <section v-if="route" class="route">
-        <div><p class="overline">{{route.title}}</p><h1>{{route.hostname || 'No active route'}}</h1><p>Active service entry · Revision {{route.revision}}</p><button v-if="route.hostname" class="accent" @click="copy('https://' + route.hostname)">Copy service URL</button><button @click="copy(address)">Copy contract address</button> <a v-if="address===demo.address && demo.deployment" :href="explorer+demo.deployment" target="_blank" rel="noreferrer">Deployment ↗</a></div>
+        <div><p class="overline">{{route.title}}</p><h1>{{route.hostname || 'No active route'}}</h1><p>Active service entry · Revision {{route.revision}}</p><p v-if="route.release_digest">Release SHA-256 <code class="digest">{{route.release_digest}}</code></p><button v-if="route.hostname" class="accent" @click="copy('https://' + route.hostname)">Copy service URL</button><button @click="copy(address)">Copy contract address</button> <a v-if="address===demo.address && demo.deployment" :href="explorer+demo.deployment" target="_blank" rel="noreferrer">Deployment ↗</a></div>
         <aside><p class="overline">Route maintainer</p><code>{{route.owner}}</code><p>The resolver checks establish DNSSEC validation of a direct IPv4 address at verification time.</p></aside>
       </section>
-      <section v-if="route" class="proposal">
+      <section v-if="route?.protocol===2" class="proposal">
+        <div><h2>Release plan</h2><p>Stage a hostname and the SHA-256 digest of its HTTPS release marker. Any connected wallet can verify the plan. Both DNS resolvers and the marker must pass before the route changes.</p></div>
+        <div v-if="currentPlan">
+          <h3>Pending plan #{{currentPlan.id}}</h3><p>{{currentPlan.candidate}}{{currentPlan.path}}</p>
+          <p>Expected SHA-256 <code class="digest">{{currentPlan.expected_digest}}</code></p>
+          <button v-if="wallet" class="accent" @click="send('verify_plan')" :disabled="busy || unsettled">Verify plan</button>
+          <button v-if="isOwner" @click="send('cancel')" :disabled="busy || unsettled">Cancel plan</button>
+          <p v-if="!wallet">Connect a wallet to submit verification.</p>
+        </div>
+        <form v-else-if="isOwner" @submit.prevent="send('stage')">
+          <label for="candidate-v2">Candidate hostname</label><input id="candidate-v2" v-model="candidate" maxlength="253" required>
+          <label for="marker-path">HTTPS marker path</label><input id="marker-path" v-model="markerPath" maxlength="120" required>
+          <label for="marker-digest">Expected SHA-256</label><input id="marker-digest" v-model="markerDigest" pattern="[0-9a-f]{64}" maxlength="64" required>
+          <button class="accent" :disabled="busy || unsettled">Stage plan</button>
+        </form>
+        <p v-else>Open a directory you maintain or create a new directory to stage a plan.</p>
+      </section>
+      <section v-else-if="route" class="proposal">
         <div><h2>Change the active entry</h2><p>The maintainer proposes a hostname. Both resolvers must return an authenticated direct A record for the contract to switch.</p></div>
         <form v-if="isOwner" @submit.prevent="send('switch')"><label for="host">Candidate hostname</label><input id="host" v-model="candidate" placeholder="cloudflare.com" maxlength="253" required><button class="accent" :disabled="busy || unsettled">Verify and switch</button></form>
         <p v-else>The maintainer wallet can make changes. To try both outcomes, create your own directory and submit <code>cloudflare.com</code> followed by <code>dnssec-failed.org</code>.</p>
@@ -299,14 +349,18 @@ createApp({
         <article v-for="event in events" :key="event.id" :class="event.decision.toLowerCase()">
           <div class="event-head"><span>#{{event.id}} · {{event.decision}}</span><time>{{event.utc.slice(0,16).replace('T',' ')}} UTC</time></div>
           <h3>{{event.candidate}}</h3><code>{{event.actor}}</code>
-          <dl><div v-for="(verdict,resolver) in event.checks" :key="resolver"><dt>{{resolver}}</dt><dd>{{descriptions[verdict]}}</dd></div></dl>
+          <p v-if="event.path">Marker <code>{{event.path}}</code> · planned against revision {{event.base_revision}}.</p>
+          <p v-if="event.expected_digest">Expected <code class="digest">{{event.expected_digest}}</code></p>
+          <p v-if="event.checks.observed_digest">Observed <code class="digest">{{event.checks.observed_digest}}</code></p>
+          <dl><template v-for="(verdict,resolver) in event.checks" :key="resolver"><div v-if="resolver!=='observed_digest'"><dt>{{resolver}}</dt><dd>{{descriptions[verdict] || verdict}}</dd></div></template></dl>
+          <p v-if="event.resolved_by">Resolved by <code>{{event.resolved_by}}</code></p>
           <p>{{event.decision === 'SWITCHED' ? 'Clients now use' : 'Clients continue using'}} <strong>{{event.active || 'no route'}}</strong> · revision {{event.revision}}.</p>
           <a v-if="known[event.id]" :href="explorer+known[event.id]" target="_blank" rel="noreferrer">Finalized transaction ↗</a>
         </article>
         <button v-if="older" @click="older=0;refresh()">Newest</button><button v-if="events.at(-1)?.id > 1" @click="older=events.at(-1).id;refresh()">Older attempts</button>
       </section>
       </template>
-      <section v-if="pending.length" class="transactions" aria-live="polite"><h2>Your transactions</h2><div v-for="entry in pending" :key="entry.hash"><strong>{{entry.kind==='create'?'Deploy directory':'Check candidate'}} · {{entry.status}}</strong><p>{{entry.detail}}</p><a :href="explorer+entry.hash" target="_blank" rel="noreferrer">Explorer ↗</a> <button v-if="entry.status==='Finalized' && entry.address" @click="open(entry.address)">Open directory</button></div></section>
+      <section v-if="pending.length" class="transactions" aria-live="polite"><h2>Your transactions</h2><div v-for="entry in pending" :key="entry.hash"><strong>{{({create:'Deploy directory',switch:'Check candidate',stage:'Stage plan',verify_plan:'Verify plan',cancel:'Cancel plan'})[entry.kind]}} · {{entry.status}}</strong><p>{{entry.detail}}</p><a :href="explorer+entry.hash" target="_blank" rel="noreferrer">Explorer ↗</a> <button v-if="entry.status==='Finalized' && entry.address" @click="open(entry.address)">Open directory</button></div></section>
     </main>
     <footer>ZoneSwitch <span>External DNS observations settled on GenLayer.</span></footer>`,
 }).mount('#app');

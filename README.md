@@ -1,49 +1,63 @@
 # ZoneSwitch
 
-ZoneSwitch is an on-chain service route directory. Directory maintainers select an entry hostname and clients read its active revision from GenLayer. Publishing a candidate requires two public DNS resolvers to report a DNSSEC-authenticated direct IPv4 record. A blocked candidate leaves the published route intact.
+ZoneSwitch is an on-chain service directory for maintainers who need to switch a public entry point without sending clients to an unready release. V2 links the routing decision to an exact HTTPS release marker as well as authenticated DNS. Clients read the hostname and revision from the latest finalized contract state.
 
-- [Open ZoneSwitch](https://zuotu295.github.io/zone-switch-genlayer/)
-- [Stable Studionet acceptance evidence](EVIDENCE.md)
+- [Open the public demo](https://zuotu295.github.io/zone-switch-genlayer/)
+- [V2 deployment, transactions and readbacks](EVIDENCE_V2.md)
+- [V1 workflow](V1.md) · [V1 chain evidence](EVIDENCE.md)
 
-## Wallets
+## What's new in V2
 
-The application supports injected browser wallets through EIP-6963 provider discovery and the selected provider's EIP-1193 account/signing methods. Connect MetaMask, OKX Wallet or another compatible extension; the app adds or switches to Stable Studionet (chain ID 61999) through the wallet's network RPC methods. It does not call MetaMask Snap APIs or require Snap installation. The wallet signs deployment and route-switch transactions; the application does not receive or store private keys. Account and network changes are reflected in the interface.
-
-A temporary test wallet is also available for demonstrations. It is generated in the browser, funded by the Studio test faucet and held only in tab memory. It is not restored after a reload. Use a browser wallet for a directory that you need to keep managing.
-
-## Workflow
-
-1. Open the public directory to inspect the active route and decision history. Clients should use <code>route()</code> at the latest finalized state as their source of truth. Run <code>npm run resolve -- CONTRACT_ADDRESS</code> to print its service URL and revision as JSON.
-2. Connect a browser wallet or create a temporary test wallet. For a persistent directory, use a wallet you control and back up securely.
-3. Deploy a named directory. The wallet that deploys it becomes the maintainer.
-4. Enter a candidate hostname and check the signer, action and network before confirming. Follow the transaction to finality. A finalized execution can still record a blocked business decision.
-5. Read the active hostname and revision. Copy the service URL or contract address. Share the directory by copying the browser URL after opening it.
-
-## Verification and contract state
-
-The owner submits a lowercase hostname with an expected revision. The contract queries Google Public DNS and Cloudflare DNS over HTTPS for the candidate's A record. Each validator independently derives the normalized verdict for both resolvers; <code>gl.eq_principle.strict_eq</code> requires agreement on that verdict pair. This avoids comparing resolver-specific TTLs, record ordering and address rotation.
-
-The contract updates the active hostname and increments its revision only when both observations report an authenticated direct A record. DNS failures, missing direct addresses and unusable responses are recorded as blocked decisions when validators agree. Inconsistent validator observations cannot advance state. The history records the signer, previous route, candidate, decision, resolver verdicts, revision and chain execution time.
-
-| Call | Purpose |
+| Previous directory | V2 release plans |
 | --- | --- |
-| <code>route()</code> | Read the directory title, owner, active hostname, revision and attempt count. |
-| <code>history(before)</code> | Read up to twelve finalized attempts, newest first. Use zero for the newest page. |
-| <code>switch(candidate, expected_revision)</code> | Verify and conditionally switch. Maintainer only. |
+| Maintainer checks DNS and attempts activation in one transaction | Maintainer stages an immutable plan against the finalized route revision, with a candidate, marker path and expected SHA-256 |
+| DNSSEC verdicts determine activation | GenLayer validators independently derive both DNS verdicts and the HTTPS response digest; activation requires both DNS checks and an exact marker match |
+| Maintainer submits every change | Anyone can submit verification against an existing plan; only the maintainer may stage or cancel it |
+| History shows DNS verdicts and active revision | History adds plan ID, expected and observed digests, both participant addresses, decision times and final active route |
 
-The checks cover DNSSEC as reported by the configured recursive resolvers at transaction time. They do not establish service uptime, TLS certificate validity, business ownership, or that two hostnames provide equivalent services. ZoneSwitch publishes a directory pointer. It does not change upstream DNS records or proxy network traffic. Operators can request another switch if an endpoint changes. Clients should apply their own endpoint policy when consuming directory data.
+V1 contracts remain accessible by address and in the archive demo. V2 is a separate deployment with its own owner, route and history. Existing V1 clients continue reading their original address until their operators choose a V2 directory.
 
-[Google DoH JSON fields](https://developers.google.com/speed/public-dns/docs/doh/json) · [Cloudflare DoH JSON format](https://developers.cloudflare.com/1.1.1.1/encryption/dns-over-https/make-api-requests/dns-json/)
+## Operate a directory
 
-## Development
+1. Connect a browser wallet using EIP-6963 or create a disposable, faucet-funded test wallet. New directories deploy the V2 contract on Stable Studionet (61999).
+2. Publish a small public release marker, such as `/release.txt`, at the candidate origin. Record the SHA-256 of the exact bytes you expect. The marker must be nonempty, at most 8 KiB, and served with HTTP 200. Path segments may contain letters, digits, underscores or hyphens, with dots supported in the final filename. URLs with query strings, fragments or traversal are rejected.
+3. As maintainer, stage the hostname, marker path and lowercase hex digest. The plan pins the current route revision. Staging leaves the active route and revision intact.
+4. From any connected wallet, verify the pending plan. The maintainer can also cancel. Once the transaction finalizes, inspect the recorded business decision and finalized route. A finalized successful execution can record `BLOCKED`.
+5. Clients can use `npm run resolve -- CONTRACT_ADDRESS` to obtain a URL and revision. V2 readers can also use the active `release_digest` from `route()`.
 
-Node.js 24, Vue 3, Vite, GenLayerJS 2.0.0. The site targets Stable Studionet, chain 61999. It quotes the current execution-fee floor and sends signed transactions with the fee distribution required by the network.
+## State and consensus
 
-    npm ci
-    npm run dev
-    npm test
-    npm run build
-    python -m unittest discover -s tests
-    npm run verify
+| Call | Effect |
+| --- | --- |
+| `stage(candidate, path, expected_digest, expected_revision)` | Owner creates one `PENDING` plan. A stale revision or overlapping plan is rejected. |
+| `verify_plan(id)` | Any wallet can request verification. Consensus on a matching observation produces `SWITCHED` and advances the revision. Consensus on a failing observation produces `BLOCKED` and preserves the live route. |
+| `cancel(id)` | Owner finalizes a pending plan as `CANCELLED`, preserving the live route. |
+| `route()`, `plan(id)`, `history(before)` | Read the active route and expected release digest, one plan or a paginated plan history. |
 
-<code>npm run verify</code> is read-only. To reproduce the signed acceptance flow on a fresh directory, run <code>STUDIONET_FAUCET=1 npm run test:studionet</code>. It uses separate maintainer and unauthorized test wallets, and live DNS data. The chain is a test network and resolver conditions may change.
+Validators query Google and Cloudflare DoH for an authenticated direct A record. Only after both pass do they request the HTTPS marker. `gl.eq_principle.strict_eq` compares the normalized resolver verdicts, HTTPS result and observed SHA-256. A disagreement cannot update the active route. An agreed negative observation closes the plan; the maintainer can stage another plan once the underlying issue is resolved. Verification and cancellation race according to transaction order. After either resolves a plan, its ID cannot be used to affect later plans.
+
+This is an observation of DNS and HTTPS at verification time. A marker can be copied or served independently of the rest of the application. Use a release-controlled marker and a digest obtained from your build pipeline. Clients still need their own service availability and endpoint policies. The signed demo uses existing public `robots.txt` files as stable test payloads. They demonstrate byte matching and do not represent releases operated by ZoneSwitch.
+
+## Develop and verify
+
+Node.js 24, Vue 3, Vite and GenLayerJS 2.0.0.
+
+```sh
+npm ci
+npm test
+python -m unittest discover -s tests
+npm run build
+npm run verify
+npm run verify:v2
+```
+
+The two verification commands are read-only. They check the original and upgraded chain evidence respectively. `STUDIONET_FAUCET=1 npm run test:studionet:v2` submits new signed transactions to a fresh directory. Set `ZONESWITCH_EVIDENCE_PATH` for a separate report path. Its public test endpoints can change, so confirm their response digests before creating a new evidence run.
+
+Official V2 lint uses the SDK pinned in the contract header.
+
+```sh
+python -m pip install genvm-linter==0.11.0
+env -u GENVMROOT GENVM_VERSION=v0.2.16 genvm-lint check contracts/zone_switch_v2.py --json
+```
+
+[Raw GenVM lint and SDK validation](LINT_V2.json)
