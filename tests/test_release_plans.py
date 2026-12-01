@@ -44,17 +44,16 @@ class ReleasePlanTests(unittest.TestCase):
 
     def test_probe_checks_dns_then_https_and_exact_digest(self):
         good = "AUTHENTICATED"
-        for dns, status, body, expected in (
-            ("SERVFAIL", 200, b"release 42", "DNS_BLOCKED"),
+        for google, cloudflare, status, body, expected in (
+            ("SERVFAIL", good, 200, b"release 42", "DNS_BLOCKED"),
             (good, "SERVFAIL", 200, b"release 42", "DNS_BLOCKED"),
-            (good, 301, b"release 42", "HTTP_301"),
-            (good, 200, b"", "INVALID_MARKER"),
-            (good, 200, b"a" * 8193, "INVALID_MARKER"),
-            (good, 200, b"release 42\n", "MISMATCH"),
-            (good, 200, b"release 42", "MATCH"),
+            (good, good, 301, b"release 42", "HTTP_301"),
+            (good, good, 200, b"", "INVALID_MARKER"),
+            (good, good, 200, b"a" * 8193, "INVALID_MARKER"),
+            (good, good, 200, b"release 42\n", "MISMATCH"),
+            (good, good, 200, b"release 42", "MATCH"),
         ):
-            self.assertEqual(self.check(dns, good, status, body), expected)
-
+            self.assertEqual(self.check(google, cloudflare, status, body), expected)
     def test_observer_can_resolve_but_cannot_cancel_and_old_ids_stay_closed(self):
         self.assertEqual(self.stage()["decision"], "PENDING")
         self.message.sender_address = "observer"
