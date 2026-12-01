@@ -62,4 +62,4 @@ python -m pip install genvm-linter==0.11.0
 env -u GENVMROOT GENVM_VERSION=v0.2.16 genvm-lint check contracts/zone_switch_v2.py --json
 ```
 
-[Raw GenVM lint and SDK validation](LINT_V2.json)
+[GenVM lint and SDK validation summary](LINT_V2.json)
