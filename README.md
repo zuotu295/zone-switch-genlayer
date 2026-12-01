@@ -25,6 +25,8 @@ V1 contracts remain accessible by address and in the archive demo. V2 is a separ
 4. From any connected wallet, verify the pending plan. The maintainer can also cancel. Once the transaction finalizes, inspect the recorded business decision and finalized route. A finalized successful execution can record `BLOCKED`.
 5. Clients can use `npm run resolve -- CONTRACT_ADDRESS` to obtain a URL and revision. V2 readers can also use the active `release_digest` from `route()`.
 
+The public demos show a labeled, read-only snapshot from the published chain evidence while live data loads. If Studionet cannot be reached within 12 seconds, retry the live read. Directory changes require a successful live read.
+
 ## State and consensus
 
 | Call | Effect |

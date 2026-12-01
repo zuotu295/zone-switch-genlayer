@@ -7,6 +7,7 @@ import { ensureStudionet, watchInjectedProviders } from './wallet-discovery.js';
 import source from '../contracts/zone_switch_v2.py?raw';
 import demo from './demo.json';
 import legacyDemo from './demo-v1.json';
+import { publicSnapshot, withReadDeadline } from './route-reader.js';
 import './style.css';
 
 const network = createClient({ chain: studionet });
@@ -21,8 +22,11 @@ createApp({
   setup() {
     const selected = query.get('route');
     const address = ref(validAddress.test(selected) ? selected : demo.address);
-    const route = ref(null);
-    const events = ref([]);
+    const snapshot = publicSnapshot(address.value);
+    const route = ref(snapshot?.route ?? null);
+    const events = ref(snapshot?.history ?? []);
+    const live = ref(false);
+    const readProblem = ref('');
     const wallet = ref('');
     const balance = ref('');
     const walletMode = ref('');
@@ -158,24 +162,27 @@ createApp({
       const current = ++request;
       const target = address.value;
       loading.value = true;
-      problem.value = '';
+      live.value = false;
+      readProblem.value = '';
       try {
         const read = async (functionName, args) => JSON.parse(await network.readContract({
           address: target, functionName, args, transactionHashVariant: TransactionHashVariant.LATEST_FINAL,
         }));
-        const [record, history] = await Promise.all([read('route', []), read('history', [older.value])]);
-        const plan = record.protocol === 2 && record.pending_id ? await read('plan', [record.pending_id]) : null;
+        const [record, history, plan] = await withReadDeadline(async () => {
+          const [record, history] = await Promise.all([read('route', []), read('history', [older.value])]);
+          const plan = record.protocol === 2 && record.pending_id ? await read('plan', [record.pending_id]) : null;
+          return [record, history, plan];
+        });
         if (current === request) {
           currentPlan.value = plan?.decision === 'PENDING' ? plan : null;
           route.value = record;
           events.value = history;
+          live.value = true;
         }
-      } catch (error) {
+      } catch {
         if (current === request) {
           currentPlan.value = null;
-          route.value = null;
-          events.value = [];
-          problem.value = String(error.shortMessage || error.message).slice(0, 230);
+          readProblem.value = 'Could not refresh finalized data from Stable Studionet. Retry to reconnect.';
         }
       } finally {
         if (request === current) loading.value = false;
@@ -186,8 +193,9 @@ createApp({
       if (!validAddress.test(target)) { problem.value = 'Enter a valid contract address with its original casing.'; return; }
       address.value = target;
       currentPlan.value = null;
-      route.value = null;
-      events.value = [];
+      const snapshot = publicSnapshot(target);
+      route.value = snapshot?.route ?? null;
+      events.value = snapshot?.history ?? [];
       older.value = 0;
       mode.value = 'directory';
       history.replaceState(null, '', '?route=' + target);
@@ -233,7 +241,7 @@ createApp({
 
     async function send(kind) {
       if (!signer || busy.value || unsettled.value) return;
-      if (kind !== 'create' && !route.value) return;
+      if (kind !== 'create' && (!route.value || !live.value)) return;
       if (['stage', 'switch', 'cancel'].includes(kind) && !isOwner.value) return;
       if (['verify_plan', 'cancel'].includes(kind) && !currentPlan.value) return;
       const host = candidate.value.trim().toLowerCase();
@@ -299,7 +307,7 @@ createApp({
       stopProviderDiscovery?.();
       removeProviderListeners();
     });
-    return { address, route, events, wallet, balance, walletMode, walletChain, walletProviders, candidate, markerPath, markerDigest, currentPlan, title, problem, notice, loading, busy, pending, older, mode,
+    return { address, route, events, wallet, balance, walletMode, walletChain, walletProviders, candidate, markerPath, markerDigest, currentPlan, title, problem, notice, loading, live, readProblem, busy, pending, older, mode,
       inputAddress, isOwner, unsettled, known, descriptions, explorer, demo, legacyDemo, open, refresh, createWallet, connectWallet, disconnect, send, copy };
   },
   template: `
@@ -316,12 +324,16 @@ createApp({
       <p v-if="problem" class="feedback error" role="alert">{{problem}}</p><p v-if="notice" class="feedback" role="status">{{notice}}</p>
       <section v-if="mode==='create'" class="creation"><h1>New route directory</h1><p>Deploy a directory owned by your connected wallet or temporary test wallet, then validate its first hostname.</p><form @submit.prevent="send('create')"><label for="title">Directory name</label><input id="title" v-model="title" minlength="3" maxlength="64" required><button class="accent" :disabled="!wallet || busy || unsettled">Deploy directory</button></form><p v-if="!wallet">Connect a browser wallet or use a temporary test wallet to deploy.</p></section>
       <template v-else>
-      <p v-if="loading && !route" role="status">Reading finalized route…</p>
+      <div v-if="!live" class="feedback" role="status">
+        <strong v-if="route">Read-only snapshot · </strong>
+        <span>{{loading ? 'Checking Stable Studionet for finalized data…' : readProblem}}</span>
+        <button v-if="!loading" @click="refresh">Retry live read</button>
+      </div>
       <section v-if="route" class="route">
         <div><p class="overline">{{route.title}}</p><h1>{{route.hostname || 'No active route'}}</h1><p>Active service entry · Revision {{route.revision}}</p><p v-if="route.release_digest">Release SHA-256 <code class="digest">{{route.release_digest}}</code></p><button v-if="route.hostname" class="accent" @click="copy('https://' + route.hostname)">Copy service URL</button><button @click="copy(address)">Copy contract address</button> <a v-if="address===demo.address && demo.deployment" :href="explorer+demo.deployment" target="_blank" rel="noreferrer">Deployment ↗</a></div>
         <aside><p class="overline">Route maintainer</p><code>{{route.owner}}</code><p>The resolver checks establish DNSSEC validation of a direct IPv4 address at verification time.</p></aside>
       </section>
-      <section v-if="route?.protocol===2" class="proposal">
+      <section v-if="live && route?.protocol===2" class="proposal">
         <div><h2>Release plan</h2><p>Stage a hostname and the SHA-256 digest of its HTTPS release marker. Any connected wallet can verify the plan. Both DNS resolvers and the marker must pass before the route changes.</p></div>
         <div v-if="currentPlan">
           <h3>Pending plan #{{currentPlan.id}}</h3><p>{{currentPlan.candidate}}{{currentPlan.path}}</p>
@@ -338,13 +350,13 @@ createApp({
         </form>
         <p v-else>Open a directory you maintain or create a new directory to stage a plan.</p>
       </section>
-      <section v-else-if="route" class="proposal">
+      <section v-else-if="live && route" class="proposal">
         <div><h2>Change the active entry</h2><p>The maintainer proposes a hostname. Both resolvers must return an authenticated direct A record for the contract to switch.</p></div>
         <form v-if="isOwner" @submit.prevent="send('switch')"><label for="host">Candidate hostname</label><input id="host" v-model="candidate" placeholder="cloudflare.com" maxlength="253" required><button class="accent" :disabled="busy || unsettled">Verify and switch</button></form>
         <p v-else>The maintainer wallet can make changes. To try both outcomes, create your own directory and submit <code>cloudflare.com</code> followed by <code>dnssec-failed.org</code>.</p>
       </section>
       <section v-if="route" class="timeline">
-        <div class="head"><h2>Switch history</h2><button @click="refresh">Refresh</button></div>
+        <div class="head"><h2>Switch history</h2><button @click="refresh" :disabled="loading">Refresh</button></div>
         <p v-if="!events.length">No finalized attempts yet.</p>
         <article v-for="event in events" :key="event.id" :class="event.decision.toLowerCase()">
           <div class="event-head"><span>#{{event.id}} · {{event.decision}}</span><time>{{event.utc.slice(0,16).replace('T',' ')}} UTC</time></div>
@@ -357,7 +369,7 @@ createApp({
           <p>{{event.decision === 'SWITCHED' ? 'Clients now use' : 'Clients continue using'}} <strong>{{event.active || 'no route'}}</strong> · revision {{event.revision}}.</p>
           <a v-if="known[event.id]" :href="explorer+known[event.id]" target="_blank" rel="noreferrer">Finalized transaction ↗</a>
         </article>
-        <button v-if="older" @click="older=0;refresh()">Newest</button><button v-if="events.at(-1)?.id > 1" @click="older=events.at(-1).id;refresh()">Older attempts</button>
+        <button v-if="live && older" @click="older=0;refresh()">Newest</button><button v-if="live && events.at(-1)?.id > 1" @click="older=events.at(-1).id;refresh()">Older attempts</button>
       </section>
       </template>
       <section v-if="pending.length" class="transactions" aria-live="polite"><h2>Your transactions</h2><div v-for="entry in pending" :key="entry.hash"><strong>{{({create:'Deploy directory',switch:'Check candidate',stage:'Stage plan',verify_plan:'Verify plan',cancel:'Cancel plan'})[entry.kind]}} · {{entry.status}}</strong><p>{{entry.detail}}</p><a :href="explorer+entry.hash" target="_blank" rel="noreferrer">Explorer ↗</a> <button v-if="entry.status==='Finalized' && entry.address" @click="open(entry.address)">Open directory</button></div></section>
